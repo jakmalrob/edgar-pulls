@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def fetch_and_build_balance_sheet(ticker: str, years_back: int, sec_identity: str) -> pd.DataFrame:
+def fetch_and_build_balance_sheet(ticker: str, years_back: int, sec_identity: str, formatted: bool = True) -> pd.DataFrame:
     # 1) Identify to SEC
     set_identity(sec_identity)
 
@@ -228,7 +228,8 @@ def fetch_and_build_balance_sheet(ticker: str, years_back: int, sec_identity: st
         text = f"{abs(v):,.0f}"
         return f"({text})" if v < 0 else text
     bs_fmt = bs_mil.apply(lambda col: col.map(fmt))
-
+    if not formatted:
+        return bs_mil
     return bs_fmt
 
 # ------------------

@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 load_dotenv()
 
-def get_latest_edgar_facts(ticker: str, filing_type: str, sec_identity: str) -> pd.DataFrame:
+def get_latest_edgar_facts(ticker: str, filing_type: str, sec_identity: str, formatted: bool = True) -> pd.DataFrame:
     """
     Fetches the latest financial facts from EDGAR for a given ticker and filing type.
     """
@@ -77,17 +77,17 @@ def get_latest_edgar_facts(ticker: str, filing_type: str, sec_identity: str) -> 
 
     # 6) Build DataFrame with DSO in millions
     dso_millions = dso / 1e6 if dso != 0 else 0
-    
+    if not formatted:
+        data = {"latest": [dso_millions]}
+        df_result = pd.DataFrame(data)
+        df_result.index = ["Diluted Shares Outstanding (in M)"]
+        return df_result
     # Format DSO value
     if dso_millions == 0:
         dso_formatted = "--"
     else:
         dso_formatted = f"{dso_millions:,.0f}"
-    
-    data = {
-        "latest": [dso_formatted]
-    }
-    
+    data = {"latest": [dso_formatted]}
     df_result = pd.DataFrame(data)
     df_result.index = ["Diluted Shares Outstanding (in M)"]
     return df_result
@@ -121,10 +121,10 @@ def get_latest_yfinance_facts(ticker: str) -> pd.DataFrame:
     market_data_df = market_data_df.dropna(axis=0, how='all')
     return market_data_df
 
-async def get_combined_facts(ticker: str, filing_type: str, sec_identity: str) -> pd.DataFrame:
+async def get_combined_facts(ticker: str, filing_type: str, sec_identity: str, formatted: bool = True) -> pd.DataFrame:
     loop = asyncio.get_event_loop()
     with ThreadPoolExecutor() as executor:
-        edgar_future = loop.run_in_executor(executor, get_latest_edgar_facts, ticker, filing_type, sec_identity)
+        edgar_future = loop.run_in_executor(executor, get_latest_edgar_facts, ticker, filing_type, sec_identity, formatted)
         yfinance_future = loop.run_in_executor(executor, get_latest_yfinance_facts, ticker)
         edgar_data, yfinance_data = await asyncio.gather(edgar_future, yfinance_future)
     # Concatenate and reindex to ensure order and fill missing with '--'

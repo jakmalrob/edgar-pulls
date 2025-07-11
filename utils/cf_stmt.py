@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def fetch_and_build_cash_flow(ticker: str, years_back: int, sec_identity: str) -> pd.DataFrame:
+def fetch_and_build_cash_flow(ticker: str, years_back: int, sec_identity: str, formatted: bool = True) -> pd.DataFrame:
     """
     Fetches the last `years_back` years of 10-K cash flow statements for `ticker`
     from the SEC EDGAR API (using the `edgar` library), and returns a standardized
@@ -214,6 +214,8 @@ def fetch_and_build_cash_flow(ticker: str, years_back: int, sec_identity: str) -
 
     cf_fmt = cf_mil.applymap(fmt)
 
+    if not formatted:
+        return cf_mil
     return cf_fmt
 
 if __name__ == "__main__":
