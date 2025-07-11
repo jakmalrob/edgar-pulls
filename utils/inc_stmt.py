@@ -56,29 +56,33 @@ def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity:
         row = {}
         # core P&L
         rev     = vals.get(line_items[0][1][0]) or vals.get(line_items[0][1][1]) or 0
-        cogs    = vals.get(line_items[1][1][0]) or vals.get(line_items[1][1][1]) or 0
+        cogs_raw = vals.get(line_items[1][1][0]) or vals.get(line_items[1][1][1]) or 0
+        cogs    = -cogs_raw  # Make negative for display
         gp_tag  = vals.get("us-gaap_GrossProfit")
-        gp      = gp_tag if pd.notna(gp_tag) else rev - cogs
-        rnd     = vals.get("us-gaap_ResearchAndDevelopmentExpense", 0)
-        sg      = vals.get("us-gaap_SellingGeneralAndAdministrativeExpense") or vals.get("us-gaap_GeneralAndAdministrativeExpense") or 0
-        sm      = vals.get("us-gaap_SellingAndMarketingExpense") or vals.get("us-gaap_MarketingAndAdvertisingExpense") or 0
+        gp      = gp_tag if pd.notna(gp_tag) else rev + cogs  # Use negative cogs for calculation
+        rnd_raw = vals.get("us-gaap_ResearchAndDevelopmentExpense", 0)
+        rnd     = -rnd_raw  # Make negative for display
+        sg_raw  = vals.get("us-gaap_SellingGeneralAndAdministrativeExpense") or vals.get("us-gaap_GeneralAndAdministrativeExpense") or 0
+        sg      = -sg_raw  # Make negative for display
+        sm_raw  = vals.get("us-gaap_SellingAndMarketingExpense") or vals.get("us-gaap_MarketingAndAdvertisingExpense") or 0
+        sm      = -sm_raw  # Make negative for display
         op_tag  = vals.get("us-gaap_OperatingIncomeLoss")
-        other_opex = gp - (rnd + sg + sm) - (op_tag if pd.notna(op_tag) else 0)
-        op_inc  = op_tag if pd.notna(op_tag) else gp - (rnd + sg + sm + other_opex)
+        other_opex = gp - (rnd_raw + sg_raw + sm_raw) - (op_tag if pd.notna(op_tag) else 0)
+        op_inc  = op_tag if pd.notna(op_tag) else gp - (rnd_raw + sg_raw + sm_raw + other_opex)
         int_inc = vals.get("us-gaap_InvestmentIncomeInterest") or vals.get("us-gaap_InterestAndDividendIncomeOperating") or 0
-        int_exp = vals.get("us-gaap_InterestExpenseNonoperating") or vals.get("us-gaap_InterestExpense") or 0
+        int_exp_raw = vals.get("us-gaap_InterestExpenseNonoperating") or vals.get("us-gaap_InterestExpense") or 0
+        int_exp = -int_exp_raw  # Make negative for display
         pret_tag= vals.get("us-gaap_IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest")
-        other_incexp = (pret_tag if pd.notna(pret_tag) else 0) - (op_inc + int_inc - int_exp)
-        pret    = pret_tag if pd.notna(pret_tag) else op_inc + int_inc - int_exp + other_incexp
-        tax     = vals.get("us-gaap_IncomeTaxExpenseBenefit", 0)
+        other_incexp = (pret_tag if pd.notna(pret_tag) else 0) - (op_inc + int_inc + int_exp_raw)
+        pret    = pret_tag if pd.notna(pret_tag) else op_inc + int_inc + int_exp_raw + other_incexp
+        tax_raw = vals.get("us-gaap_IncomeTaxExpenseBenefit", 0)
+        tax     = -tax_raw  # Make negative for display
         net_tag = vals.get("us-gaap_NetIncomeLoss") or vals.get("us-gaap_ProfitLoss")
-        net     = net_tag if pd.notna(net_tag) else pret - tax
+        net     = net_tag if pd.notna(net_tag) else pret + tax_raw
 
-        # EPS & shares
+        # EPS
         eps_b   = vals.get("us-gaap_EarningsPerShareBasic") or 0
         eps_d   = vals.get("us-gaap_EarningsPerShareDiluted") or 0
-        sh_b    = vals.get("us-gaap_WeightedAverageNumberOfSharesOutstandingBasic") or 0
-        sh_d    = vals.get("us-gaap_WeightedAverageNumberOfDilutedSharesOutstanding") or 0
 
         # assemble all
         row["Revenue"]                      = rev
@@ -97,8 +101,6 @@ def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity:
         row["Net Income"]                   = net
         row["EPS Basic"]                    = eps_b
         row["EPS Diluted"]                  = eps_d
-        row["Shares Outstanding (Basic)"]   = sh_b
-        row["Shares Outstanding (Diluted)"] = sh_d
 
         statements[date] = row
 
@@ -150,6 +152,8 @@ def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity:
 # Example + Formatting
 if __name__ == "__main__":
     sec_id = os.getenv("EDGAR_ID")
+    if not sec_id:
+        raise ValueError("EDGAR_ID environment variable not set")
     ticker = "GOOGL"
     years  = 3
 
