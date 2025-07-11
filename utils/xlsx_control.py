@@ -71,9 +71,9 @@ def formatting(workbook_path: str, sheet_name: str) -> None:
     ws = wb[sheet_name]
 
     # Column widths
-    ws.column_dimensions[LABEL_COL].width = 34
+    ws.column_dimensions[LABEL_COL].width = 35
     for col in DATA_SLOTS:
-        ws.column_dimensions[col].width = 10
+        ws.column_dimensions[col].width = 12
 
     # Ensure the named style exists
     num_style = _ensure_number_style(wb)
