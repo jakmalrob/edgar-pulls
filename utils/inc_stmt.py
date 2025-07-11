@@ -35,9 +35,7 @@ def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity:
         ("Income Tax Expense", ["us-gaap_IncomeTaxExpenseBenefit"]),
         ("Net Income", ["us-gaap_NetIncomeLoss", "us-gaap_ProfitLoss"]),
         ("EPS Basic", ["us-gaap_EarningsPerShareBasic"]),
-        ("EPS Diluted", ["us-gaap_EarningsPerShareDiluted"]),
-        ("Shares Outstanding (Basic)", ["us-gaap_WeightedAverageNumberOfSharesOutstandingBasic"]),
-        ("Shares Outstanding (Diluted)", ["us-gaap_WeightedAverageNumberOfDilutedSharesOutstanding"])
+        ("EPS Diluted", ["us-gaap_EarningsPerShareDiluted"])
     ]
 
     # 4) Helper to extract the most recent period series
@@ -113,12 +111,11 @@ def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity:
     #Reorder columns ascending by date
     df_ord = raw_df.reindex(sorted(raw_df.columns), axis=1)
 
-    #Convert all financials and share counts to millions
+    #Convert all financials to millions
     to_millions = [
         "Revenue","COGS","Gross Profit","R&D Expense","SG&A Expense","S&M Expense",
         "Other Operating Expenses","Operating Income","Interest Income","Interest Expense",
-        "Other Income/Expense","Pretax Income","Income Tax Expense","Net Income",
-        "Shares Outstanding (Basic)","Shares Outstanding (Diluted)"
+        "Other Income/Expense","Pretax Income","Income Tax Expense","Net Income"
     ]
     df_mil = df_ord.copy()
     for item in to_millions:
