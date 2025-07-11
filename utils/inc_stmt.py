@@ -5,11 +5,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity: str) -> pd.DataFrame:
+def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity: str, formatted: bool = True) -> pd.DataFrame:
     """
     Fetches the last `years_back` XBRL-enabled 10-Ks for `ticker`,
     builds a structured income statement using our template,
     and returns a DataFrame with line items as rows and filing dates as columns.
+    If formatted is False, returns raw numbers for Excel export.
     """
     # 1) Identify to SEC
     set_identity(sec_identity)
@@ -121,6 +122,10 @@ def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity:
     for item in to_millions:
         df_mil.loc[item] = df_mil.loc[item] / 1e6
 
+    if not formatted:
+        # Return raw numbers for Excel export
+        return df_mil
+
     #Formatters
     def fmt_fin(val):
         if pd.isna(val) or val == 0:
@@ -136,9 +141,9 @@ def fetch_and_build_income_statement(ticker: str, years_back: int, sec_identity:
     df_fmt = df_mil.copy()
     for idx in df_fmt.index:
         if idx in to_millions:
-            df_fmt.loc[idx] = df_mil.loc[idx].map(fmt_fin)
+            df_fmt.loc[idx] = df_mil.loc[idx].map(fmt_fin).astype(str)
         elif "EPS" in idx:
-            df_fmt.loc[idx] = df_ord.loc[idx].map(fmt_eps)  # EPS use original scale
+            df_fmt.loc[idx] = df_ord.loc[idx].map(fmt_eps).astype(str)  # EPS use original scale
         else:
             # Shouldn't happen, but fallback
             df_fmt.loc[idx] = df_ord.loc[idx].map(str)
