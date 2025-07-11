@@ -1,0 +1,5 @@
+edgartools
+pandas
+openpyxl
+yfinance
+python-dotenv
