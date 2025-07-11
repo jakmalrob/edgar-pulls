@@ -3,7 +3,7 @@ import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.styles import NamedStyle, numbers
 from dotenv import load_dotenv
-from inc_stmt import fetch_and_build_income_statement
+#from inc_stmt import fetch_and_build_income_statement
 
 # Load environment
 load_dotenv()
@@ -33,7 +33,16 @@ def sheet_organizer(workbook_path: str, df: pd.DataFrame, sheet_name: str) -> No
       - Date headers in row 5 using rightmost columns based on number of periods
       - Values in corresponding columns starting at row 6
     """
-    wb = load_workbook(workbook_path)
+    # Create workbook if it doesn't exist
+    if not os.path.exists(workbook_path):
+        from openpyxl import Workbook
+        wb = Workbook()
+        # Remove default sheet if it exists
+        if wb.active:
+            wb.remove(wb.active)
+    else:
+        wb = load_workbook(workbook_path)
+    
     ws = wb[sheet_name] if sheet_name in wb.sheetnames else wb.create_sheet(sheet_name)
     num_style = _ensure_number_style(wb)
 
@@ -87,17 +96,3 @@ def formatting(workbook_path: str, sheet_name: str) -> None:
                 cell.style = num_style
 
     wb.save(workbook_path)
-
-
-if __name__ == "__main__":
-    sec_id = os.getenv('EDGAR_ID')
-    if not sec_id:
-        raise ValueError("EDGAR_ID environment variable not set")
-
-    df = fetch_and_build_income_statement('GOOGL', 3, sec_id, formatted=False)
-    template_path = './GOOGL_Financial_Data.xlsx'
-    sheet = 'IS Data'
-
-    sheet_organizer(template_path, df, sheet)
-    formatting(template_path, sheet)
-    print(f"Data and formatting written to {template_path} in sheet '{sheet}'")
