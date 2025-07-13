@@ -109,12 +109,10 @@ def get_latest_yfinance_facts(ticker: str) -> pd.DataFrame:
     market_data_filtered = {}
     for field in fields:
         value = latest_facts.get(field, np.nan)
-        if field == "currentPrice" and not pd.isna(value):
-            market_data_filtered[field] = f"{value:.2f}"
-        elif field == "beta" and not pd.isna(value):
-            market_data_filtered[field] = f"{value:.3f}"
+        if not pd.isna(value):
+            market_data_filtered[field] = float(value)
         else:
-            market_data_filtered[field] = "--"
+            market_data_filtered[field] = np.nan
     
     market_data_df = pd.DataFrame.from_dict(market_data_filtered, orient='index')
     market_data_df.columns = ['latest']
