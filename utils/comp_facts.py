@@ -31,6 +31,10 @@ def get_latest_edgar_facts(ticker: str, filing_type: str, sec_identity: str, for
     line_items = [
         ("Net Income", ["us-gaap_NetIncomeLoss"]),
         ("Diluted EPS", ["us-gaap_EarningsPerShareDiluted"]),
+        ("Current Portion of Long-Term Debt", ["us-gaap_LongTermDebtCurrent", "us-gaap_LongTermDebtAndCapitalLeaseObligationsCurrent"]),
+        ("Long-Term Debt", ["us-gaap_LongTermDebtNoncurrent", "us-gaap_LongTermDebtAndCapitalLeaseObligations"]),
+        ("Cash and Cash Equivalents", ["us-gaap_CashAndCashEquivalentsAtCarryingValue"]),
+        ("Current Marketable Securities", ["us-gaap_MarketableSecuritiesCurrent"])
     ]
 
     # 4) Get values for latest filing
@@ -71,25 +75,41 @@ def get_latest_edgar_facts(ticker: str, filing_type: str, sec_identity: str, for
     # 5) Extract values and calculate DSO (Diluted Shares Outstanding)
     net_income = income_vals.get("us-gaap_NetIncomeLoss", 0)
     diluted_eps = income_vals.get("us-gaap_EarningsPerShareDiluted", 0)
+    commercial_paper = balance_vals.get("us-gaap_CommercialPaper", 0)
+    current_portion_of_long_term_debt = balance_vals.get("us-gaap_LongTermDebtCurrent", 0) + balance_vals.get("us-gaap_LongTermDebtAndCapitalLeaseObligationsCurrent", 0)
+    long_term_debt = balance_vals.get("us-gaap_LongTermDebtNoncurrent", 0) + balance_vals.get("us-gaap_LongTermDebtAndCapitalLeaseObligations", 0)
+    cash_and_cash_equivalents = balance_vals.get("us-gaap_CashAndCashEquivalentsAtCarryingValue", 0)
+    current_marketable_securities = balance_vals.get("us-gaap_MarketableSecuritiesCurrent", 0)
+    short_term_investments = balance_vals.get("us-gaap_ShortTermInvestments", 0)
     
     # Calculate DSO = Diluted Shares Outstanding = Net Income / Diluted EPS
     dso = (net_income / diluted_eps) if diluted_eps != 0 else 0
+    total_debt = current_portion_of_long_term_debt + long_term_debt + commercial_paper
+    total_cash_and_cash_equivalents = cash_and_cash_equivalents + current_marketable_securities + short_term_investments
 
-    # 6) Build DataFrame with DSO in millions
+    # 6) Build DataFrame with fetched data
     dso_millions = dso / 1e6 if dso != 0 else 0
+    total_debt_millions = total_debt / 1e6 if total_debt != 0 else 0
+    total_cash_and_cash_equivalents_millions = total_cash_and_cash_equivalents / 1e6 if total_cash_and_cash_equivalents != 0 else 0
     if not formatted:
-        data = {"latest": [dso_millions]}
+        data = {"latest": [dso_millions, total_debt_millions, total_cash_and_cash_equivalents_millions]}
         df_result = pd.DataFrame(data)
-        df_result.index = ["Diluted Shares Outstanding (in M)"]
+        df_result.index = ["Diluted Shares Outstanding (in M)", "Total Debt (in M)", "Total Cash and Cash Equivalents (in M)"]
         return df_result
-    # Format DSO value
+    # Format values
     if dso_millions == 0:
         dso_formatted = "--"
+    if total_debt_millions == 0:
+        total_debt_formatted = "--"
+    if total_cash_and_cash_equivalents_millions == 0:
+        total_cash_and_cash_equivalents_formatted = "--"
     else:
         dso_formatted = f"{dso_millions:,.0f}"
-    data = {"latest": [dso_formatted]}
+        total_debt_formatted = f"{total_debt_millions:,.0f}"
+        total_cash_and_cash_equivalents_formatted = f"{total_cash_and_cash_equivalents_millions:,.0f}"
+    data = {"latest": [dso_formatted, total_debt_formatted, total_cash_and_cash_equivalents_formatted]}
     df_result = pd.DataFrame(data)
-    df_result.index = ["Diluted Shares Outstanding (in M)"]
+    df_result.index = ["Diluted Shares Outstanding (in M)", "Total Debt (in M)", "Total Cash and Cash Equivalents (in M)"]
     return df_result
 
 def get_latest_yfinance_facts(ticker: str) -> pd.DataFrame:
@@ -129,6 +149,8 @@ async def get_combined_facts(ticker: str, filing_type: str, sec_identity: str, f
     combined = pd.concat([edgar_data, yfinance_data])
     combined = combined.reindex([
         "Diluted Shares Outstanding (in M)",
+        "Total Debt (in M)",
+        "Total Cash and Cash Equivalents (in M)",
         "currentPrice",
         "beta"
     ])
